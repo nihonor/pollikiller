@@ -1,0 +1,86 @@
+# Repo Malware Scanner
+
+A desktop program that scans a computer for a hidden-loader malware that spreads through
+force-pushed git commits (campaign tag `A9-13166`), lists what it finds, and cleans it up.
+
+## Download
+
+Get the latest version for Windows, Linux or macOS from the
+[releases page](https://github.com/nihonor/pollikiller/releases/latest). No Python is needed.
+
+| System | File | First run |
+|---|---|---|
+| Windows 10/11 | `RepoMalwareScanner-windows.exe` | SmartScreen: **More info**, then **Run anyway** |
+| 64-bit Linux | `RepoMalwareScanner-linux` | `chmod +x RepoMalwareScanner-linux`, then run it |
+| macOS (Apple silicon) | `RepoMalwareScanner-macos.zip` | Unzip, right-click the app, **Open**, then **Open** |
+
+The programs are not code-signed, which is why each system warns on first run. The single-file
+Windows and Linux programs take 15 to 20 seconds to open.
+
+## What it does
+
+- **Scans** git repositories (every text file), plain folders (script and config files) and
+  `.zip`/`.tar` archives, on the whole computer or in one folder.
+- **Finds** code hidden at the end of a line after a long run of spaces, dropped `config.bat`
+  files, the `.gitignore` trace, infected branches, and the loader's hidden `node -i` process.
+- **Cleans** on request: cuts the hidden code off, moves dropped files and infected archives to a
+  backup folder, and stops the hidden process. Every changed file is backed up first.
+
+It cannot undo what the malware did while it ran, and it does not know what the malware's later
+stages look like. A clean result is not proof that a computer is clean. If hidden code ever ran,
+change that computer's GitHub password, tokens and SSH keys from a different machine.
+
+## Updates
+
+Every push to `main` builds all three programs and publishes them as a new release
+(`.github/workflows/build.yml`). The version number is `1.0.<build number>`.
+
+An installed copy asks GitHub for the latest release when it starts. If that release is newer,
+an **Update** button appears in the top bar. Pressing it downloads the new program, checks it
+against the SHA-256 published with the release, swaps the program file, and restarts.
+
+- The check is a single anonymous request to `api.github.com`. Nothing about the computer or its
+  scans is sent.
+- Without a window: `RepoMalwareScanner-windows.exe --self-update`.
+
+## History
+
+Every scan is saved in a file in the user's own profile, never on a server:
+
+| System | Location |
+|---|---|
+| Windows | `%LOCALAPPDATA%\RepoMalwareScanner\history.json` |
+| macOS | `~/Library/Application Support/RepoMalwareScanner/history.json` |
+| Linux | `~/.local/share/repo-malware-scanner/history.json` |
+
+The **History** button shows past scans and can clear them. The file keeps the latest 200 scans.
+
+## Running from source
+
+```
+python repo-malware-scanner.py                           # the window (python3 on Linux and macOS)
+python repo-malware-scanner.py --scan FOLDER --report report.txt    # no window, report only
+```
+
+Only Python's standard library is needed. On Linux install the window toolkit once:
+`sudo apt install python3-tk`. In `--scan` mode the exit code is 1 when an infection is found.
+
+## Building by hand
+
+PyInstaller cannot build for another operating system, so each build runs on its own system.
+
+| System | Command | Result |
+|---|---|---|
+| Windows | double-click `build-windows.bat` | `dist\RepoMalwareScanner.exe` |
+| Linux | `sudo apt install python3-tk python3-venv`, then `bash build-linux-macos.sh` | `dist/RepoMalwareScanner` |
+| macOS | `bash build-linux-macos.sh` | `dist/RepoMalwareScanner.app` and a zip of it |
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `repo-malware-scanner.py` | The whole application, in one file |
+| `.github/workflows/build.yml` | Builds and publishes a release on every push to `main` |
+| `tools/stamp_version.py` | Writes the release number into the application during a build |
+| `build-windows.bat`, `build-linux-macos.sh` | Manual builds |
+| `website/index.html` | Download page that always links to the newest release |

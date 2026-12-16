@@ -1,0 +1,98 @@
+# Every push to main builds the standalone program for Windows, Linux and macOS and publishes it as
+# a new GitHub release. Installed copies of the program look at the latest release when they start
+# and show an "Update" button when it is newer than they are.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "website/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            built: dist/RepoMalwareScanner.exe
+            asset: RepoMalwareScanner-windows.exe
+          - os: ubuntu-22.04
+            built: dist/RepoMalwareScanner
+            asset: RepoMalwareScanner-linux
+          - os: macos-latest
+            built: dist/RepoMalwareScanner-macos.zip
+            asset: RepoMalwareScanner-macos.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Window toolkit (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk tk
+
+      - name: Install build tools
+        run: python -m pip install "pyinstaller>=6.9" certifi
+
+      - name: Stamp version
+        run: python tools/stamp_version.py "$VERSION"
+
+      - name: Build (Windows and Linux)
+        if: runner.os != 'macOS'
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name RepoMalwareScanner repo-malware-scanner.py
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name RepoMalwareScanner repo-malware-scanner.py
+          cd dist && ditto -c -k --keepParent RepoMalwareScanner.app RepoMalwareScanner-macos.zip
+
+      - name: Name the file for release
+        run: |
+          mkdir out
+          cp "${{ matrix.built }}" "out/${{ matrix.asset }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd out && sha256sum RepoMalwareScanner-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --pretty=%B > notes.txt
+          gh release create "v$VERSION" out/* --title "v$VERSION" --notes-file notes.txt --latest
