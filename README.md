@@ -84,3 +84,4 @@ PyInstaller cannot build for another operating system, so each build runs on its
 | `tools/stamp_version.py` | Writes the release number into the application during a build |
 | `build-windows.bat`, `build-linux-macos.sh` | Manual builds |
 | `website/index.html` | Download page that always links to the newest release |
+| `tools/server-sync.sh` | Runs on the web server every 5 minutes and copies the download page from `main` when it changes |
