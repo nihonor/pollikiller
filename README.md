@@ -53,6 +53,26 @@ It cannot undo what the malware did while it ran, and it does not know what the 
 stages look like. A clean result is not proof that a computer is clean. If hidden code ever ran,
 change that computer's GitHub password, tokens and SSH keys from a different machine.
 
+## Disk cleanup
+
+The **Disk cleanup** button opens a second window that finds space to reclaim. It lists; nothing is
+deleted until you select rows and confirm. Deleted files do not go to the recycle bin.
+
+- **Build leftovers** in projects not touched for 30 days or more (the number can be changed):
+  `node_modules`, Rust and Maven `target`, Python virtual environments and `__pycache__`, `.next`
+  and similar caches, Gradle `build` and `.gradle`, and the shared Gradle download cache. A folder
+  only counts next to the project file that creates it (`node_modules` beside `package.json`, and
+  so on). `build` and `dist` are listed only inside a git repository, and only when git tracks
+  nothing in them.
+- **Duplicate repositories**: the same remote cloned into more than one folder. A clone that holds
+  uncommitted files, commits never pushed, stashes, or ignored files such as `.env` is marked
+  "Check by hand" and cannot be deleted from here.
+- **Duplicate archives**: identical `.zip`, `.tar`, `.rar` and `.7z` files of 1 MB or more, and old
+  archives named like a repository on the same computer.
+
+One copy of every set of duplicates is always kept. `--cleanup FOLDER [--days N] [--report FILE]`
+prints the same list without a window and never deletes.
+
 ## Updates
 
 Every push to `main` builds all three programs and publishes them as a new release
