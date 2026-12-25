@@ -1,7 +1,8 @@
 # Repo Malware Scanner
 
-A desktop program that scans a computer for a hidden-loader malware that spreads through
-force-pushed git commits (campaign tag `A9-13166`), lists what it finds, and cleans it up.
+A desktop program that scans a computer for **Pollilider**, a hidden-loader malware that spreads
+through force-pushed git commits (campaign tag `A9-13166`), lists what it finds, and cleans it up.
+Inside git repositories it also flags other signs of malicious code.
 
 ## Download
 
@@ -25,6 +26,28 @@ Windows and Linux programs take 15 to 20 seconds to open.
   files, the `.gitignore` trace, infected branches, and the loader's hidden `node -i` process.
 - **Cleans** on request: cuts the hidden code off, moves dropped files and infected archives to a
   backup folder, and stops the hidden process. Every changed file is backed up first.
+
+### Other malicious code
+
+Inside git repositories the scanner also reports, as **Suspicious code**, things that malware in
+source code commonly uses and ordinary code rarely does. These are reported for a person to check;
+the scanner never changes them.
+
+| Check | What is flagged |
+|---|---|
+| Hidden text-direction characters | Unicode controls that make code display differently from what runs |
+| Decode-and-run | `eval(atob(…))`, `exec(base64.b64decode(…))`, `base64 -d \| sh`, PowerShell `-enc` |
+| Install scripts | `preinstall`/`install`/`postinstall` in `package.json` that download or decode something |
+| Git hooks | Hooks in `.git/hooks` that use `curl`, `wget`, `base64 -d` and similar |
+| VS Code tasks | Tasks set to run when the folder is opened |
+
+**Check packages online** (off by default) reads `package-lock.json`, `yarn.lock` and pinned
+`requirements.txt` files and asks the public [OSV](https://osv.dev) database whether any exact
+package version is recorded as malware. Only package names and versions are sent. It reports
+malware records (`MAL-…`), not ordinary security vulnerabilities.
+
+These checks are a short list of well-known tricks, not a full security audit: a clean result does
+not mean the code is safe.
 
 It cannot undo what the malware did while it ran, and it does not know what the malware's later
 stages look like. A clean result is not proof that a computer is clean. If hidden code ever ran,
