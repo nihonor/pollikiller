@@ -46,6 +46,23 @@ the scanner never changes them.
 package version is recorded as malware. Only package names and versions are sent. It reports
 malware records (`MAL-…`), not ordinary security vulnerabilities.
 
+### Secrets committed to git
+
+**Find secrets** (on by default, works offline) reports passwords, keys and tokens written into
+files that git tracks, as **Exposed secret**:
+
+- recognisable formats: AWS, GitHub, GitLab, Slack, Stripe, Google, npm, SendGrid and Telegram
+  keys, and private key files
+- passwords inside database addresses (`postgres://user:password@host`)
+- values assigned to names such as `password`, `secret`, `api_key` and `token`, when the value
+  looks like a real secret and the file is not a test, example, document or translation
+
+Each row says whether the value is also on a remote branch ("Pushed"), in which case it has to be
+changed at the service it belongs to: deleting the line leaves it in git history. Files that git
+ignores, such as a local `.env`, are not reported, because that is where secrets belong. Only the
+first characters of a value are ever shown or saved. Older commits are not searched, only the
+files as they are now.
+
 These checks are a short list of well-known tricks, not a full security audit: a clean result does
 not mean the code is safe.
 
