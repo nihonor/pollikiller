@@ -90,6 +90,13 @@ deleted until you select rows and confirm. Deleted files do not go to the recycl
 One copy of every set of duplicates is always kept. `--cleanup FOLDER [--days N] [--report FILE]`
 prints the same list without a window and never deletes.
 
+## Tests
+
+`python tests/run.py` runs the tests; they need only Python and git. Each test builds throwaway
+folders and repositories in a temporary directory, with made-up text in the shape of the malware
+and of secrets. The build runs them on Windows, Linux and macOS before it builds each program, so a
+release is only published from code that passed on Windows and Linux.
+
 ## Updates
 
 Every push to `main` builds all three programs and publishes them as a new release
