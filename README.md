@@ -110,6 +110,21 @@ against the SHA-256 published with the release, swaps the program file, and rest
   scans is sent.
 - Without a window: `RepoMalwareScanner-windows.exe --self-update`.
 
+## Ignore list
+
+Some findings are a judgement call: a demo password in seed data, a build script that really does
+decode something. Right-click such a row and choose **Not a problem** (or use the button under the
+list) and it is left out of this and later scans.
+
+- Only "Needs review", "Suspicious code" and "Exposed secret" rows can be hidden. Malware, infected
+  branches and malicious packages always stay in the list until they are dealt with.
+- A hidden row comes back by itself if the file gets a different problem, for example a second
+  secret. Moving lines around does not bring it back.
+- **Ignored** above the list shows everything that is hidden and lets you stop ignoring it.
+- The list is a file on this computer (`ignored.json`, next to the history). It holds the masked
+  text only, never a secret itself.
+- `--scan` leaves ignored findings out as well and says how many; add `--show-ignored` to list them.
+
 ## History
 
 Every scan is saved in a file in the user's own profile, never on a server:

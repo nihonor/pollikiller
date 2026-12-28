@@ -321,6 +321,68 @@ class Secrets(Case):
         self.assertEqual(rms.mask_secret(b"abcdef"), "a\u2026 (6 characters)")
 
 
+class IgnoreList(Case):
+    def setUp(self):
+        super().setUp()
+        store = self.path("app-data")                 # never the real per-user folder
+        os.makedirs(store)
+        real = rms.data_dir
+        rms.data_dir = lambda: store
+        self.addCleanup(setattr, rms, "data_dir", real)
+
+    def test_ignored_rows_stay_hidden_until_the_problem_changes(self):
+        repo = self.repo("work/app")
+        rnd = random.Random(3)
+        demo = "Hw4Lq9zT" + "".join(rnd.choice(string.ascii_letters + string.digits) for _ in range(8))
+        self.write("work/app/seed.py", "ADMIN_PASSWORD = '%s'\n" % demo)
+        self.write("work/app/other.py", "DB_PASSWORD = 'Zq7%sx'\n" % demo[::-1])
+        self.write("work/app/x.js", INFECTED)
+        self.commit(repo)
+        found, _ = self.scan(self.path("work"))
+        seed = [f for f in found if self.rel(f) == "work/app/seed.py"]
+        self.assertEqual(len(seed), 1)
+        infected = [f for f in found if f.kind == rms.KIND_INFECTED]
+        self.assertEqual(len(infected), 1)
+
+        # confirmed malware cannot be hidden; the judgement call can
+        self.assertEqual(rms.ignore_findings(infected), [])
+        self.assertEqual(rms.ignore_findings(seed), seed)
+        shown, hidden = rms.split_ignored(found)
+        self.assertEqual([self.rel(f) for f in hidden], ["work/app/seed.py"])
+        self.assertIn("work/app/other.py", [self.rel(f) for f in shown])
+        self.assertIn(infected[0], shown)
+        with open(rms.ignored_path(), encoding="utf-8") as fh:
+            self.assertNotIn(demo, fh.read())          # the list stores the masked text only
+
+        # lines move: still the same finding
+        self.write("work/app/seed.py", "# seed data\n\n\nADMIN_PASSWORD = '%s'\n" % demo)
+        self.commit(repo, "move")
+        again, _ = self.scan(self.path("work"))
+        self.assertEqual([self.rel(f) for f in rms.split_ignored(again)[1]], ["work/app/seed.py"])
+
+        # the report-only mode leaves it out too, and says so
+        out = self.path("report.txt")
+        rms.run_headless(["x", "--scan", self.path("work"), "--report", out])
+        with open(out, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertNotIn("seed.py", text)
+        self.assertIn("other.py", text)
+        self.assertIn("Not listed: 1 finding", text)
+        rms.run_headless(["x", "--scan", self.path("work"), "--report", out, "--show-ignored"])
+        with open(out, encoding="utf-8") as fh:
+            self.assertIn("seed.py", fh.read())
+
+        # another secret appears in the ignored file: shown again
+        self.write("work/app/seed.py", "ADMIN_PASSWORD = '%s'\nAPI_SECRET = 'Rk4%s'\n" % (demo, demo[3:]))
+        self.commit(repo, "more")
+        later, _ = self.scan(self.path("work"))
+        self.assertIn("work/app/seed.py", [self.rel(f) for f in rms.split_ignored(later)[0]])
+
+        # and taking it off the list brings it back
+        rms.unignore(list(rms.load_ignored()))
+        self.assertEqual(rms.split_ignored(again)[1], [])
+
+
 class DiskCleanup(Case):
     def scan_cleanup(self, days=30):
         items = []
