@@ -321,6 +321,34 @@ class Secrets(Case):
         self.assertEqual(rms.mask_secret(b"abcdef"), "a\u2026 (6 characters)")
 
 
+class DeleteFiles(Case):
+    def test_delete_moves_the_whole_file_to_the_backup_folder(self):
+        repo = self.repo("app")
+        bad = self.write("app/x.js", INFECTED)
+        self.write("app/keep.js", FILLER)
+        self.commit(repo)
+        found, _ = self.scan()
+        cleaner = rms.Cleaner()
+        cleaner.backup_root = self.path("backup")
+        infected = [f for f in found if f.kind == rms.KIND_INFECTED][0]
+        self.assertEqual(cleaner.delete_file(infected), rms.DELETED_STATUS)
+        self.assertFalse(os.path.exists(bad))
+        self.assertTrue(os.path.exists(self.path("app/keep.js")))
+        copies = [os.path.join(d, n) for d, _, names in os.walk(cleaner.backup_root) for n in names]
+        self.assertEqual([os.path.basename(c) for c in copies], ["x.js.infected-backup"])
+        with open(copies[0], encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), INFECTED)
+        self.assertEqual(cleaner.delete_file(infected), "Already gone")
+        # rows that are not one file are refused: a branch row points at the whole repository
+        branch = [f for f in found if f.kind == rms.KIND_BRANCH][0]
+        with self.assertRaises(RuntimeError):
+            cleaner.delete_file(branch)
+        folder = rms.Finding(rms.KIND_REVIEW, repo, "x")
+        with self.assertRaises(RuntimeError):
+            cleaner.delete_file(folder)
+        self.assertTrue(os.path.isdir(os.path.join(repo, ".git")))
+
+
 class IgnoreList(Case):
     def setUp(self):
         super().setUp()

@@ -110,6 +110,14 @@ against the SHA-256 published with the release, swaps the program file, and rest
   scans is sent.
 - Without a window: `RepoMalwareScanner-windows.exe --self-update`.
 
+## Deleting files
+
+Select one or more rows (Ctrl or Shift while clicking, or Ctrl+A for all) and press **Delete selected**,
+the Delete key, or right-click. Each whole file is moved into the backup folder, so it can be put back.
+Only rows that are a file can be deleted; branches, processes and packages are left alone. For an
+infected file inside a project, **Clean selected** is usually better: it keeps the file and removes
+only the hidden code.
+
 ## Ignore list
 
 Some findings are a judgement call: a demo password in seed data, a build script that really does
